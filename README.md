@@ -170,6 +170,21 @@ npm run dist      # AppImage / NSIS / DMG via electron-builder
 
 See [CHANGELOG.md](CHANGELOG.md).
 
+## Credits & thanks
+
+- **Reddit** — the profile page and the achievement catalogue itself, described in
+  [Reddit Help](https://support.reddithelp.com/hc/en-us/articles/25564722077588). Achievement names,
+  categories and requirements are Reddit's feature, not this app's.
+- **aeddit.com** — public Reddit profile statistics: the achievement list, unlock dates and streak
+  figures the app displays. Independent site, not affiliated with Reddit, Inc.
+- **[r/Redditachievments](https://www.reddit.com/r/Redditachievments/)** — the community catalogue of
+  how each achievement is actually earned.
+- **Electron** and **electron-builder** — desktop runtime and installers.
+
+Thanks to aeddit.com for keeping public profile statistics readable without a login, and to the people
+in r/Redditachievments who work out what each achievement actually requires — that documentation is
+the reason the "closest next" ordering means anything.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
