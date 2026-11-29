@@ -3,7 +3,7 @@
 # Brave has no home access, so it cannot load the folder from the workspace.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
-DEST="${1:-$HOME/Downloads/achievement-book-extension}"
+DEST="${1:-$HOME/Desktop/achievement-book-extension}"
 mkdir -p "$DEST"
 cp -f "$HERE"/extension/* "$DEST"/
 echo "copied to $DEST"

@@ -79,11 +79,11 @@ Brave installed as a **flatpak cannot read your home folder**, so it cannot load
 straight from this repository. Copy it somewhere Brave can see first:
 
 ```sh
-./tools/sync-extension.sh          # -> ~/Downloads/achievement-book-extension
+./tools/sync-extension.sh          # -> ~/Desktop/achievement-book-extension
 ```
 
 1. Open `brave://extensions`, turn on **Developer mode**.
-2. **Load unpacked** → `~/Downloads/achievement-book-extension`.
+2. **Load unpacked** → `~/Desktop/achievement-book-extension`.
 3. Click the extension icon (it may hide behind the puzzle piece — pin it), type your username, **Save**.
 4. Press **Sync now**. The app updates immediately.
 
