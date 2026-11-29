@@ -65,8 +65,7 @@
     const run = d.lastRun;
     $("#source").textContent = view.capturedAt
       ? `updated ${new Date(view.capturedAt).toLocaleString()} · ${view.totals.done} of ${view.totals.total}` +
-        (run && run.profile ? " · profile: reddit" : "") +
-        (run && run.aeddit ? " · achievements: aeddit" : "")
+        (run && run.signedIn ? " · signed in · source: reddit" : " · source: aeddit fallback")
       : "";
     $("#open-aeddit").textContent = "Open on Reddit";
     $("#open-aeddit").onclick = (e) => {
@@ -183,6 +182,15 @@
     }
   }
 
+  function signIn() {
+    return guarded("waiting for the Reddit login window…", async () => {
+      const next = await window.book.signIn();
+      if (next?.error) return next;
+      const after = await window.book.refresh(next.settings?.username);
+      return after;
+    });
+  }
+
   function refresh() {
     const username = ($("#username").value || state.data?.settings?.username || "").trim();
     return guarded("fetching…", () => window.book.refresh(username));
@@ -190,6 +198,7 @@
 
   document.addEventListener("DOMContentLoaded", async () => {
     $("#refresh").onclick = refresh;
+    $("#signin").onclick = signIn;
     $("#save").onclick = refresh;
     $("#username").addEventListener("keydown", (e) => {
       if (e.key === "Enter") refresh();

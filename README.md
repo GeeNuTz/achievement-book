@@ -1,7 +1,10 @@
 # Achievement Book
 
 What is left on your Reddit achievement list, ordered by how close it actually is — plus your
-streak, your karma and the trophies you already carry. **No Reddit login.**
+streak, your karma and the trophies you already carry.
+
+Works signed out (Reddit public profile + Aeddit for the login-walled parts) and, after one optional
+sign-in, **entirely from Reddit** — no third party involved.
 
 ![Achievement Book](docs/screenshots/book.png)
 
@@ -38,7 +41,8 @@ Type your username and press **Build my book**. There is no password field and n
 | Area | Action |
 | --- | --- |
 | Username | Reddit name, without `u/` |
-| Refresh | Read both sources again |
+| Sign in | Optional. Opens Reddit's own login page inside the app; the session stays on this machine |
+| Refresh | Read the sources again (Reddit first when signed in) |
 | Settings | Username, evening reminder hour |
 | To do | Everything still missing, closest first, grouped by bucket |
 | Earned | Unlocked achievements, newest first |
@@ -50,10 +54,17 @@ Type your username and press **Build my book**. There is no password field and n
 Reddit's public JSON API refuses this app (`403 blocked by network security` for every
 `.json` endpoint, even from inside a real browser session). The HTML pages work, so:
 
-| Data | Where it comes from | Why |
+| Data | Signed out | Signed in |
 | --- | --- | --- |
-| Karma, contributions, account age, trophies, moderated subs | `reddit.com/user/<name>/` — the page as anyone sees it | public, rendered, no account needed |
-| Achievements and streak | `aeddit.com/user/<name>/achievements/` and `/streak/` | Reddit shows the achievements tab **only to a logged-in visitor** — for every profile, not just yours |
+| Karma, contributions, account age, trophies, moderated subs | `reddit.com/user/<name>/` | same page, richer |
+| Achievements and streak | `aeddit.com/user/<name>/achievements/` and `/streak/` | `reddit.com/user/<name>/achievements/` |
+
+Reddit shows the achievements tab **only to a logged-in visitor**, for every profile — there is no
+anonymous route to it. So signed out the app borrows Aeddit's rendering for that slice; signed in it
+reads Reddit directly and Aeddit is not used at all.
+
+Signed in, the page's own JSON responses are also written to the app's `captures` folder — that is
+how the direct parser is validated against real data rather than guessed markup.
 
 The app renders those pages in a hidden window with a normal browser user agent and reads what a
 visitor would see. If you ever do sign in to Reddit in a browser, Reddit still will not hand the
@@ -99,7 +110,8 @@ Ordering buckets ("To do"):
 | --- | --- | --- |
 | `reddit.com/user/<name>/` | on refresh | karma, age, trophies, moderated subs |
 | `aeddit.com/user/<name>/achievements/` | on refresh | achievement list and unlock dates |
-| `aeddit.com/user/<name>/streak/` | on refresh | streak and next milestones |
+| `aeddit.com/user/<name>/streak/` | on refresh, signed out | streak and next milestones |
+| `reddit.com/user/<name>/achievements/` | on refresh, signed in | achievements and streak, direct |
 
 Nothing else leaves the machine. Snapshots live in the app's user-data directory and are never
 uploaded. No credentials are stored: there is nothing to store.
@@ -122,7 +134,7 @@ npm run dist      # AppImage / NSIS / DMG via electron-builder
 
 ## Versioning
 
-`0.2.x` is the no-login line. `version.json`, `package.json` and the git tag move together.
+`0.3.x` adds the optional sign-in line. `version.json`, `package.json` and the git tag move together.
 
 ## Changelog
 

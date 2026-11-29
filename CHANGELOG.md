@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.0 — 2026-11-29
+
+Added
+
+- Optional **Sign in to Reddit**. A persistent session inside the app reads your own achievements
+  and streak straight from Reddit, with no third party involved.
+- Network capture: while the signed-in achievements page loads, every JSON response is written to
+  the app's capture folder, so the direct parser can be sharpened against real data instead of guesses.
+
+Changed
+
+- Refresh tries Reddit first and falls back to aeddit only when signed out or when the page yields
+  no recognisable list; the footer states which source produced the numbers.
+
 ## 0.2.0 — 2026-11-29
 
 Changed

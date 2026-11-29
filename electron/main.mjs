@@ -1,10 +1,11 @@
 // Achievement Book — main process.
-// Two sources, no account: Reddit's public profile page (karma, age, trophies)
-// and aeddit.com for the achievements/streak that Reddit login-walls.
+// Signed in: everything comes from Reddit. Signed out: profile from Reddit,
+// achievements and streak from aeddit as a fallback.
 import { app, BrowserWindow, ipcMain, shell, Notification } from "electron";
 import path from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
+import { signIn, whoami } from "./reddit.mjs";
 import { collect } from "./sources.mjs";
 import { viewModel } from "../src/state.mjs";
 import { createStore } from "../src/store.mjs";
@@ -12,12 +13,16 @@ import { createStore } from "../src/store.mjs";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, "..");
 const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, "src", "catalog.json"), "utf8"));
+const NAMES = catalog.items.map((item) => item.name);
 
 app.setName("achievement-book");
 if (!app.requestSingleInstanceLock()) app.quit();
 app.commandLine.appendSwitch("class", "achievement-book");
 
 const store = createStore(app.getPath("userData"));
+const CAPTURE_DIR =
+  process.env.ACHIEVEMENT_BOOK_CAPTURE_DIR || path.join(app.getPath("userData"), "captures");
+
 let win = null;
 let busy = false;
 let lastRun = null;
@@ -52,6 +57,7 @@ function state(extra = {}) {
     snapshots: store.snapshots().length,
     lastRun,
     progress,
+    captureDir: CAPTURE_DIR,
     view: viewModel({ catalog, snapshot }),
     error: null,
     ...extra
@@ -70,14 +76,11 @@ async function refresh(username) {
 
   busy = true;
   try {
-    const { snapshot, meta } = await collect(user, { log: report });
+    const { snapshot, meta } = await collect(user, { names: NAMES, captureDir: CAPTURE_DIR, log: report });
     store.addSnapshot(snapshot);
     store.saveSettings({ username: user });
     lastRun = { at: snapshot.capturedAt, ...meta };
-    const missing = [meta.profile.ok ? null : "profile", meta.aeddit.ok ? null : "achievements"].filter(Boolean);
-    return state({
-      error: missing.length ? `could not read: ${missing.join(", ")}` : null
-    });
+    return state({ error: meta.note || null });
   } finally {
     busy = false;
     progress = "";
@@ -90,6 +93,20 @@ ipcMain.handle("book:refresh", async (_event, username) => {
     return await refresh(username);
   } catch (err) {
     return state({ error: String(err?.message || err) });
+  }
+});
+ipcMain.handle("book:signin", async () => {
+  if (busy) return state({ error: "Busy" });
+  busy = true;
+  try {
+    const result = await signIn(win);
+    if (!result.ok) return state({ error: result.cancelled ? "sign-in cancelled" : "sign-in timed out" });
+    store.saveSettings({ username: result.name });
+    return state({ signedIn: true });
+  } catch (err) {
+    return state({ error: String(err?.message || err) });
+  } finally {
+    busy = false;
   }
 });
 ipcMain.handle("book:settings", (_event, patch) => {

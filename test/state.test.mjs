@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseHTML } from "linkedom";
 import { extractAchievements, extractStreak } from "../src/extract.mjs";
-import { buildSnapshot } from "../src/snapshot.mjs";
+import { buildSnapshot, achievementsFromSections, streakFromPages } from "../src/snapshot.mjs";
 import { viewModel } from "../src/state.mjs";
 import { createStore } from "../src/store.mjs";
 
@@ -17,16 +17,17 @@ const names = catalog.items.map((i) => i.name);
 const fixture = (name) =>
   parseHTML(fs.readFileSync(path.join(HERE, "fixtures", name), "utf8")).document;
 
-const snapshot = () =>
-  buildSnapshot({
+const snapshot = () => {
+  const flat = achievementsFromSections(extractAchievements(fixture("achievements.html")).sections);
+  return buildSnapshot({
     user: "example",
-    aeddit: {
-      achievements: extractAchievements(fixture("achievements.html")),
-      streak: extractStreak(fixture("streak.html"))
-    },
+    achievements: { total: 81, earned: flat.earned, locked: flat.locked },
+    streak: streakFromPages(extractStreak(fixture("streak.html"))),
+    sources: { profile: "reddit", achievements: "aeddit", streak: "aeddit" },
     profile: { username: "example", display: "Example", karma: 1491, contributions: 854, ageYears: 13, moderates: [], trophies: [] },
     capturedAt: "2026-11-29T08:00:00.000Z"
   });
+};
 
 test("viewModel merges snapshot with the catalogue", () => {
   const view = viewModel({ catalog, snapshot: snapshot(), today: new Date("2026-11-29T00:00:00Z") });

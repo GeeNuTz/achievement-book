@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseHTML } from "linkedom";
 import { extractAchievements, extractStreak, PAGE_SCRIPTS } from "../src/extract.mjs";
-import { parseDate, unlockedDate, buildSnapshot } from "../src/snapshot.mjs";
+import { parseDate, unlockedDate, buildSnapshot, achievementsFromSections, streakFromPages } from "../src/snapshot.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const fixture = (name) => parseHTML(fs.readFileSync(path.join(HERE, "fixtures", name), "utf8")).document;
@@ -36,13 +36,13 @@ test("date helpers read the site's formats", () => {
   assert.equal(parseDate("nonsense"), null);
 });
 
-test("buildSnapshot merges Reddit profile and aeddit pages", () => {
+test("buildSnapshot merges a profile with achievement lists", () => {
+  const flat = achievementsFromSections(extractAchievements(fixture("achievements.html")).sections);
   const snapshot = buildSnapshot({
     user: "example",
-    aeddit: {
-      achievements: extractAchievements(fixture("achievements.html")),
-      streak: extractStreak(fixture("streak.html"))
-    },
+    achievements: { total: 81, earned: flat.earned, locked: flat.locked, byCategory: flat.byCategory },
+    streak: streakFromPages(extractStreak(fixture("streak.html"))),
+    sources: { profile: "reddit", achievements: "aeddit", streak: "aeddit" },
     profile: {
       username: "example",
       display: "Example",
@@ -66,9 +66,12 @@ test("buildSnapshot merges Reddit profile and aeddit pages", () => {
 });
 
 test("buildSnapshot survives a missing profile", () => {
+  const flat = achievementsFromSections(extractAchievements(fixture("achievements.html")).sections);
   const snapshot = buildSnapshot({
     user: "example",
-    aeddit: { achievements: extractAchievements(fixture("achievements.html")), streak: extractStreak(fixture("streak.html")) },
+    achievements: { total: 81, earned: flat.earned, locked: flat.locked },
+    streak: streakFromPages(extractStreak(fixture("streak.html"))),
+    sources: { profile: null, achievements: "aeddit", streak: "aeddit" },
     profile: null,
     capturedAt: "2026-11-29T08:00:00.000Z"
   });

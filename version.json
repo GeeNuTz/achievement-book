@@ -1,6 +1,6 @@
 {
-  "version": "0.2.0",
+  "version": "0.3.0",
   "date": "2026-11-29",
   "url": "",
-  "notes": "No login: Reddit public profile direct + aeddit for the login-walled achievements and streak."
+  "notes": "Optional Reddit sign-in: direct achievements/streak from Reddit; anonymous mode keeps the aeddit fallback."
 }
