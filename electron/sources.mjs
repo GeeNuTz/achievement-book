@@ -1,72 +1,39 @@
-// Collect one snapshot: Reddit first (signed in), aeddit only as a fallback.
-import { readReddit } from "./reddit.mjs";
+// Collect one snapshot: Reddit profile + achievements.
+// Achievements come from aeddit here; the Brave extension path posts its own
+// snapshot straight into main.mjs, so this function is only the signed-out path.
+import { readProfile } from "./reddit.mjs";
 import { readAeddit } from "./aeddit.mjs";
-import { parsePageText } from "../src/achievements.mjs";
 import { buildSnapshot, achievementsFromSections, streakFromPages } from "../src/snapshot.mjs";
 
-// A page that yields fewer hits than this is not a rendered achievement list.
-const MIN_HITS = 8;
-
-export async function collect(user, { names, captureDir, log = () => {} }) {
+export async function collect(user, { names, log = () => {} }) {
   const name = String(user || "").trim().replace(/^u\//i, "");
   if (!name) throw new Error("Enter your Reddit username");
 
-  log("reading Reddit");
-  const reddit = await readReddit(name, captureDir);
+  log("reading the Reddit profile");
+  const profile = await readProfile(name);
 
-  let achievements = null;
-  let streak = null;
-  let source = { profile: reddit.profile ? "reddit" : null, achievements: null, streak: null };
-  let note = null;
-
-  if (reddit.achievements.ok) {
-    const parsed = parsePageText(reddit.achievements.text, names);
-    const hits = parsed.earned.length + parsed.locked.length;
-    if (hits >= MIN_HITS) {
-      achievements = { total: names.length, earned: parsed.earned, locked: parsed.locked };
-      if (parsed.streak) streak = { current: parsed.streak, next: [], unlocked: [] };
-      source.achievements = "reddit";
-      source.streak = parsed.streak ? "reddit" : null;
-    } else {
-      note = `signed in, but the page yielded only ${hits} names`;
-    }
-  } else {
-    note = "not signed in";
-  }
-
-  if (!achievements) {
-    log("reading the fallback catalogue");
-    try {
-      const aeddit = await readAeddit(name);
-      const flat = achievementsFromSections(aeddit.achievements?.sections);
-      achievements = {
-        total: aeddit.achievements?.total ?? names.length,
-        earned: flat.earned,
-        locked: flat.locked,
-        byCategory: flat.byCategory
-      };
-      streak = streakFromPages(aeddit.streak);
-      source.achievements = "aeddit";
-      source.streak = "aeddit";
-    } catch (err) {
-      note = `${note || ""} · fallback failed: ${String((err && err.message) || err)}`.trim();
-    }
-  }
+  log("reading the achievement catalogue");
+  const aeddit = await readAeddit(name);
+  const flat = achievementsFromSections(aeddit.achievements?.sections);
 
   return {
     snapshot: buildSnapshot({
       user: name,
-      profile: reddit.profile,
-      achievements,
-      streak,
-      sources: source,
+      profile: profile.ok ? profile : null,
+      achievements: {
+        total: aeddit.achievements?.total ?? names.length,
+        earned: flat.earned,
+        locked: flat.locked,
+        byCategory: flat.byCategory
+      },
+      streak: streakFromPages(aeddit.streak),
+      sources: {
+        profile: profile.ok ? "reddit" : null,
+        achievements: "aeddit",
+        streak: "aeddit"
+      },
       capturedAt: new Date().toISOString()
     }),
-    meta: {
-      signedIn: reddit.achievements.ok,
-      jsonResponses: reddit.jsonResponses,
-      pageTitle: reddit.achievements.title,
-      note
-    }
+    meta: { signedIn: false, via: "aeddit", note: null }
   };
 }

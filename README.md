@@ -3,10 +3,13 @@
 What is left on your Reddit achievement list, ordered by how close it actually is — plus your
 streak, your karma and the trophies you already carry.
 
-Works signed out (Reddit public profile + Aeddit for the login-walled parts) and, after one optional
-sign-in, **entirely from Reddit** — no third party involved.
+Works signed out (public profile + Aeddit for the login-walled parts). Install the small **Brave
+bridge** extension and the numbers come from your own Brave session — the profile you are already
+signed in with — with no third party and no re-login.
 
 ![Achievement Book](docs/screenshots/book.png)
+
+![Karma tab](docs/screenshots/karma.png)
 
 ## What it does
 
@@ -41,12 +44,16 @@ Type your username and press **Build my book**. There is no password field and n
 | Area | Action |
 | --- | --- |
 | Username | Reddit name, without `u/` |
-| Sign in | Optional. Opens Reddit's own login page inside the app; the session stays on this machine |
-| Refresh | Read the sources again (Reddit first when signed in) |
+| Brave login | Opens Reddit's login page in Brave, in case that session is not signed in |
+| Sync from Brave | Tells you to press Sync in the extension; the app updates the moment it arrives |
+| Refresh | Read the sources again (profile from Reddit, achievements from Aeddit when the bridge is idle) |
 | Settings | Username, evening reminder hour |
-| To do | Everything still missing, closest first, grouped by bucket |
-| Earned | Unlocked achievements, newest first |
-| Categories | Progress per category |
+| Overview | Four headline numbers, the closest six, the newest six |
+| Karma | Total, delta since your first snapshot, history chart, breakdown |
+| Streak | Current streak, milestone ladder, history chart |
+| Achievements | Filters: To do (grouped by effort), Earned, All |
+| Trophies | The trophy case as Reddit lists it |
+| Analysis | What is left by effort bucket and category, closest five, pace |
 | Open on Reddit | Opens your real achievements page in your browser |
 
 ## Why two sources
@@ -54,14 +61,28 @@ Type your username and press **Build my book**. There is no password field and n
 Reddit's public JSON API refuses this app (`403 blocked by network security` for every
 `.json` endpoint, even from inside a real browser session). The HTML pages work, so:
 
-| Data | Signed out | Signed in |
+| Data | Signed out | Brave bridge |
 | --- | --- | --- |
-| Karma, contributions, account age, trophies, moderated subs | `reddit.com/user/<name>/` | same page, richer |
-| Achievements and streak | `aeddit.com/user/<name>/achievements/` and `/streak/` | `reddit.com/user/<name>/achievements/` |
+| Karma, contributions, account age, trophies, moderated subs | `reddit.com/user/<name>/` | same, read inside Brave |
+| Achievements and streak | `aeddit.com/user/<name>/achievements/` and `/streak/` | `reddit.com/user/<name>/achievements/`, in your Brave session |
 
 Reddit shows the achievements tab **only to a logged-in visitor**, for every profile — there is no
-anonymous route to it. So signed out the app borrows Aeddit's rendering for that slice; signed in it
-reads Reddit directly and Aeddit is not used at all.
+anonymous route to it. So signed out the app borrows Aeddit's rendering for that slice. Signed in
+through the bridge, it reads Reddit inside your own browser and Aeddit is not used at all.
+
+## Brave bridge (optional, recommended)
+
+The app cannot read Brave's cookies — different browser, encrypted profile — so the reading happens
+**inside Brave**, by a tiny extension, and only the result is handed over.
+
+1. Open `brave://extensions`, turn on **Developer mode**.
+2. **Load unpacked** → pick the `extension/` folder from this repository.
+3. Click the extension icon, type your username, **Save**.
+4. Press **Sync now**. The app updates immediately.
+
+The extension opens the achievements page in a background tab, waits for it to render, sends the
+text to `http://127.0.0.1:8788/ingest`, and closes the tab. It never reads passwords, never reads
+cookies, and has no network permission except `reddit.com` and that loopback port.
 
 Signed in, the page's own JSON responses are also written to the app's `captures` folder — that is
 how the direct parser is validated against real data rather than guessed markup.
@@ -111,7 +132,7 @@ Ordering buckets ("To do"):
 | `reddit.com/user/<name>/` | on refresh | karma, age, trophies, moderated subs |
 | `aeddit.com/user/<name>/achievements/` | on refresh | achievement list and unlock dates |
 | `aeddit.com/user/<name>/streak/` | on refresh, signed out | streak and next milestones |
-| `reddit.com/user/<name>/achievements/` | on refresh, signed in | achievements and streak, direct |
+| `127.0.0.1:8788/ping` and `/ingest` | when the extension syncs | loopback hand-off inside this machine |
 
 Nothing else leaves the machine. Snapshots live in the app's user-data directory and are never
 uploaded. No credentials are stored: there is nothing to store.
@@ -134,7 +155,7 @@ npm run dist      # AppImage / NSIS / DMG via electron-builder
 
 ## Versioning
 
-`0.3.x` adds the optional sign-in line. `version.json`, `package.json` and the git tag move together.
+`0.3.x` adds the Brave bridge line. `version.json`, `package.json` and the git tag move together.
 
 ## Changelog
 

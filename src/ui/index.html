@@ -7,29 +7,43 @@
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <header>
+    <svg class="sprite" aria-hidden="true">
+      <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.7 1.2 6.5L12 17.6 6.1 20.7l1.2-6.5L2.5 9.5l6.6-.9z"/></symbol>
+      <symbol id="i-karma" viewBox="0 0 24 24"><path d="M12 3l7 8h-4.2v9H9.2v-9H5z"/></symbol>
+      <symbol id="i-flame" viewBox="0 0 24 24"><path d="M13 2c.6 3.6-2.4 4.7-2.4 7.4 0 1.4.9 2.3 2 2.3 1.6 0 2.4-1.5 2.2-3.3 2.4 1.8 4.2 4.4 4.2 7.2 0 4-3.1 6.4-7 6.4S5 19.6 5 15.6C5 10.9 9.4 9 9.9 4.6c1.6.7 2.6 1.6 3.1 2.9z"/></symbol>
+      <symbol id="i-medal" viewBox="0 0 24 24"><path d="M8 2h8l-2.2 6.1A6 6 0 1 1 10.2 8.1zM12 9.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></symbol>
+      <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v2h3v3a4 4 0 0 1-4 4h-.6A5 5 0 0 1 13 15.9V18h3v2H8v-2h3v-2.1A5 5 0 0 1 8.6 13H8a4 4 0 0 1-4-4V6h3zM5 8v1a2 2 0 0 0 2 2V8zm14 0h-2v3a2 2 0 0 0 2-2z"/></symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V9h4v11zm6 0V4h4v16zm6 0v-7h4v7z"/></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M9.6 16.6L5 12l1.4-1.4 3.2 3.2 8-8L19 7.2z"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 1 5 5v3h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h1V7a5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3v3h6V7a3 3 0 0 0-3-3z"/></symbol>
+    </svg>
+
+    <div class="aurora"></div>
+
+    <header class="topbar glass">
       <div class="brand">
-        <span class="mark">★</span>
+        <span class="mark"><svg><use href="#i-star"/></svg></span>
         <div>
           <h1>Achievement Book</h1>
-          <p id="who">Reddit achievements, sorted by what is actually closest</p>
+          <p id="who">sorted by what is actually closest</p>
         </div>
       </div>
       <div class="actions">
         <span id="status" class="status"></span>
-        <button id="signin" class="btn ghost" title="Sign in to Reddit for the direct source">Sign in</button>
-        <button id="refresh" class="btn primary" title="Fetch the latest data">Refresh</button>
-        <button id="gear" class="btn ghost" title="Settings">Settings</button>
+        <button id="brave-login" class="btn ghost" title="Open Reddit's login page in Brave">Brave login</button>
+        <button id="brave-sync" class="btn ghost" title="Pull the data from the Brave extension">Sync</button>
+        <button id="refresh" class="btn primary">Refresh</button>
+        <button id="gear" class="btn ghost icon" title="Settings"><svg><use href="#i-grid"/></svg></button>
       </div>
     </header>
 
     <main>
-      <section id="setup" class="card setup hidden">
+      <section id="setup" class="card glass setup hidden">
         <h2>Which Reddit account?</h2>
         <p class="muted">
-          No login needed. Karma, age and trophies are read from your public Reddit profile;
-          achievements and streak come from aeddit.com, which publishes the parts Reddit
-          hides behind a login wall.
+          Signed out, the app reads your public profile and borrows Aeddit for the login-walled
+          achievements. Install the Brave bridge and it reads everything from your own session.
         </p>
         <div class="row">
           <input id="username" placeholder="username" autocomplete="off" spellcheck="false" />
@@ -38,45 +52,104 @@
         <p id="setup-error" class="err"></p>
       </section>
 
-      <section id="summary" class="grid-3 hidden">
-        <article class="card stat">
-          <span class="label">Streak</span>
-          <strong id="streak">—</strong>
-          <span id="streak-note" class="muted small"></span>
-        </article>
-        <article class="card stat">
-          <span class="label">Achievements</span>
-          <strong id="done">—</strong>
-          <span id="done-note" class="muted small"></span>
-          <div class="bar"><i id="bar"></i></div>
-        </article>
-        <article class="card stat">
-          <span class="label">Next up</span>
-          <strong id="next-name" class="small-strong">—</strong>
-          <span id="next-note" class="muted small"></span>
-        </article>
-      </section>
+      <div id="app" class="hidden">
+        <nav class="tabs glass" id="tabs">
+          <button class="tab on" data-tab="overview"><svg><use href="#i-grid"/></svg><span>Overview</span></button>
+          <button class="tab" data-tab="karma"><svg><use href="#i-karma"/></svg><span>Karma</span></button>
+          <button class="tab" data-tab="streak"><svg><use href="#i-flame"/></svg><span>Streak</span></button>
+          <button class="tab" data-tab="achievements"><svg><use href="#i-medal"/></svg><span>Achievements</span></button>
+          <button class="tab" data-tab="trophies"><svg><use href="#i-trophy"/></svg><span>Trophies</span></button>
+          <button class="tab" data-tab="analysis"><svg><use href="#i-chart"/></svg><span>Analysis</span></button>
+        </nav>
 
-      <section id="profile" class="card profile hidden">
-        <div class="pf"><span class="label">Karma</span><b id="pf-karma">—</b></div>
-        <div class="pf"><span class="label">Contributions</span><b id="pf-contrib">—</b></div>
-        <div class="pf"><span class="label">Account age</span><b id="pf-age">—</b></div>
-        <div class="pf"><span class="label">Trophies</span><b id="pf-trophies">—</b></div>
-        <div class="pf wide"><span class="label">Moderates</span><b id="pf-mods">—</b></div>
-      </section>
+        <section id="panel-overview" class="panel">
+          <div class="grid-4" id="stat-grid"></div>
+          <div class="split">
+            <article class="card glass">
+              <div class="card-head"><h2>Closest first</h2><button class="link-btn" data-goto="achievements">see all</button></div>
+              <div id="next-list" class="list"></div>
+            </article>
+            <article class="card glass">
+              <div class="card-head"><h2>Recently earned</h2></div>
+              <div id="recent-list" class="list"></div>
+            </article>
+          </div>
+        </section>
 
-      <nav id="tabs" class="tabs hidden">
-        <button data-tab="todo" class="tab on">To do</button>
-        <button data-tab="earned" class="tab">Earned</button>
-        <button data-tab="cats" class="tab">Categories</button>
-      </nav>
+        <section id="panel-karma" class="panel hidden">
+          <div class="split">
+            <article class="card glass hero">
+              <span class="label">Total karma</span>
+              <strong id="karma-total" class="huge">—</strong>
+              <span id="karma-delta" class="pill"></span>
+              <div id="karma-chart" class="chart"></div>
+            </article>
+            <article class="card glass">
+              <div class="card-head"><h2>Breakdown</h2></div>
+              <dl id="karma-breakdown" class="facts"></dl>
+            </article>
+          </div>
+        </section>
 
-      <section id="panel-todo" class="panel"></section>
-      <section id="panel-earned" class="panel hidden"></section>
-      <section id="panel-cats" class="panel hidden"></section>
+        <section id="panel-streak" class="panel hidden">
+          <div class="split">
+            <article class="card glass hero">
+              <span class="label">Current streak</span>
+              <strong id="streak-big" class="huge">—</strong>
+              <span id="streak-next" class="pill"></span>
+              <div id="streak-chart" class="chart"></div>
+            </article>
+            <article class="card glass">
+              <div class="card-head"><h2>Milestone ladder</h2></div>
+              <div id="streak-ladder" class="ladder"></div>
+            </article>
+          </div>
+        </section>
+
+        <section id="panel-achievements" class="panel hidden">
+          <div class="chips" id="ach-filters">
+            <button class="chip on" data-filter="todo">To do</button>
+            <button class="chip" data-filter="earned">Earned</button>
+            <button class="chip" data-filter="all">All</button>
+          </div>
+          <div id="ach-body"></div>
+        </section>
+
+        <section id="panel-trophies" class="panel hidden">
+          <div id="trophy-body" class="trophy-grid"></div>
+        </section>
+
+        <section id="panel-analysis" class="panel hidden">
+          <div class="split">
+            <article class="card glass">
+              <div class="card-head"><h2>What is left, by effort</h2></div>
+              <div id="bucket-bars" class="bars"></div>
+            </article>
+            <article class="card glass">
+              <div class="card-head"><h2>Categories</h2></div>
+              <div id="cat-bars" class="bars"></div>
+            </article>
+          </div>
+          <div class="split">
+            <article class="card glass">
+              <div class="card-head"><h2>Closest five</h2></div>
+              <div id="closest-list" class="list"></div>
+            </article>
+            <article class="card glass">
+              <div class="card-head"><h2>Pace</h2></div>
+              <dl id="pace-facts" class="facts"></dl>
+            </article>
+          </div>
+        </section>
+      </div>
     </main>
 
-    <dialog id="settings">
+    <footer class="glass">
+      <span id="source" class="muted small"></span>
+      <a id="open-aeddit" class="muted small link" href="#">Open on Reddit</a>
+    </footer>
+
+    <dialog id="settings" class="glass">
       <form method="dialog">
         <h2>Settings</h2>
         <label>
@@ -86,7 +159,7 @@
         <label>
           Remind me at
           <input id="set-hour" type="number" min="0" max="23" step="1" />
-          <span class="muted small">local hour — only if today's streak is not confirmed yet</span>
+          <span class="muted small">local hour — only when today's streak is not confirmed yet</span>
         </label>
         <div class="row end">
           <button class="btn ghost" value="cancel">Cancel</button>
@@ -94,11 +167,6 @@
         </div>
       </form>
     </dialog>
-
-    <footer>
-      <span id="source" class="muted small"></span>
-      <a id="open-aeddit" class="muted small link" href="#">Open on aeddit</a>
-    </footer>
 
     <script src="app.js"></script>
   </body>

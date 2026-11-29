@@ -89,6 +89,7 @@ export function buildTodo({ items, earned, streak = 0, today = new Date() }) {
       kind: item.kind,
       goal: item.goal,
       unit: item.unit,
+      icon: item.icon || null,
       progress: null,
       remainingLabel: describe(item, streak),
       due: null

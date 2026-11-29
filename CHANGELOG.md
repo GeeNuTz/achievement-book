@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.4.0 — 2026-11-29
+
+Added
+
+- Six tabs: **Overview, Karma, Streak, Achievements, Trophies, Analysis**.
+- Karma history chart and streak history chart, drawn from your own snapshots — the more you sync,
+  the more the line means.
+- Milestone ladder for the streak: every milestone, earned / current / days left.
+- Achievement art from Reddit's own CDN for everything you have unlocked; locked ones carry a
+  neutral marker because Reddit only ships the image once you earn it.
+- Analysis: what is left per effort bucket, per category, the closest five, and pace.
+- Glass UI: translucent panels, ambient gradient, accent glow, inline SVG icons.
+
+Changed
+
+- Screenshots regenerated for the new layout; the README shows the Karma tab as well.
+
+## 0.3.1 — 2026-11-29
+
+Added
+
+- **Brave bridge**: a small extension reads the achievements page inside your own Brave profile —
+  the session you are already signed in with — and hands the result to the app over loopback.
+  No re-login, no cookie copying, no passwords.
+
+Fixed
+
+- The sign-in window closed about one second after opening. Logged out, Reddit answers
+  `/api/v1/me` with `200` and a feature object that has no `name`, so the session check reported
+  success immediately. A session now requires an actual account name.
+- Login popups (Apple / Google) are allowed instead of being silently denied.
+
 ## 0.3.0 — 2026-11-29
 
 Added

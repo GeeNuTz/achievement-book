@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Achievement Book bridge</title>
+    <style>
+      :root { color-scheme: dark; }
+      body {
+        width: 300px;
+        margin: 0;
+        padding: 14px;
+        background: #0b0d12;
+        color: #e7ecf3;
+        font: 13px/1.45 "Segoe UI", system-ui, sans-serif;
+      }
+      h1 { font-size: 13px; margin: 0 0 2px; }
+      p.sub { margin: 0 0 10px; color: #8b96a8; font-size: 11px; }
+      input {
+        width: 100%;
+        box-sizing: border-box;
+        background: #0e1219;
+        border: 1px solid #232a37;
+        color: inherit;
+        border-radius: 8px;
+        padding: 7px 9px;
+        font: inherit;
+      }
+      .row { display: flex; gap: 8px; margin-top: 9px; }
+      button {
+        flex: 1;
+        border: 1px solid #232a37;
+        background: #161b25;
+        color: inherit;
+        border-radius: 8px;
+        padding: 8px 10px;
+        font: inherit;
+        cursor: pointer;
+      }
+      button.primary { background: #ff6b3d; border-color: #ff6b3d; color: #1a0d07; font-weight: 600; }
+      #status { margin-top: 10px; font-size: 11px; color: #8b96a8; min-height: 28px; white-space: pre-wrap; }
+      #status.ok { color: #37d39a; }
+      #status.err { color: #ff5d6c; }
+    </style>
+  </head>
+  <body>
+    <h1>Achievement Book bridge</h1>
+    <p class="sub">Uses this Brave profile's Reddit session. Nothing leaves the machine.</p>
+    <input id="username" placeholder="Reddit username" autocomplete="off" spellcheck="false" />
+    <div class="row">
+      <button id="save">Save</button>
+      <button id="sync" class="primary">Sync now</button>
+    </div>
+    <div id="status"></div>
+    <script src="popup.js"></script>
+  </body>
+</html>

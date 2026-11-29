@@ -5,8 +5,11 @@ import { app, BrowserWindow, ipcMain, shell, Notification } from "electron";
 import path from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
-import { signIn, whoami } from "./reddit.mjs";
 import { collect } from "./sources.mjs";
+import { startBridge } from "./bridge.mjs";
+import { parsePageText } from "../src/achievements.mjs";
+import { parseProfileText } from "../src/profile.mjs";
+import { buildSnapshot } from "../src/snapshot.mjs";
 import { viewModel } from "../src/state.mjs";
 import { createStore } from "../src/store.mjs";
 
@@ -58,10 +61,52 @@ function state(extra = {}) {
     lastRun,
     progress,
     captureDir: CAPTURE_DIR,
-    view: viewModel({ catalog, snapshot }),
+    view: viewModel({ catalog, snapshot, snapshots: store.snapshots() }),
     error: null,
     ...extra
   };
+}
+
+// The Brave extension posts what it read inside the user's own session.
+async function ingest(payload) {
+  const user = String(payload?.user || "").trim().replace(/^u\//i, "");
+  const text = payload?.achievements?.text || "";
+  if (!user) throw new Error("payload has no user");
+  if (!text) throw new Error("payload has no achievements text");
+
+  const parsed = parsePageText(text, NAMES);
+  const hits = parsed.earned.length + parsed.locked.length;
+  if (hits < 8) throw new Error(`only ${hits} achievement names found in the page`);
+
+  const profileText = payload?.profile?.text || "";
+  const profile = profileText ? parseProfileText(profileText) : null;
+  const hasProfile = Boolean(profile && profile.username);
+
+  const snapshot = buildSnapshot({
+    user,
+    profile: hasProfile ? profile : null,
+    achievements: { total: NAMES.length, earned: parsed.earned, locked: parsed.locked },
+    streak: { current: parsed.streak, next: [], unlocked: [] },
+    sources: {
+      profile: hasProfile ? "brave" : null,
+      achievements: "brave",
+      streak: parsed.streak ? "brave" : null
+    },
+    capturedAt: payload.capturedAt || new Date().toISOString()
+  });
+
+  store.addSnapshot(snapshot);
+  store.saveSettings({ username: user });
+  lastRun = {
+    at: snapshot.capturedAt,
+    signedIn: true,
+    via: "brave-extension",
+    jsonResponses: 0,
+    pageTitle: payload?.achievements?.title || "",
+    note: null
+  };
+  if (win && !win.isDestroyed()) win.webContents.send("book:ingested", state());
+  return { done: snapshot.achievements.done, total: NAMES.length };
 }
 
 function report(text) {
@@ -76,7 +121,7 @@ async function refresh(username) {
 
   busy = true;
   try {
-    const { snapshot, meta } = await collect(user, { names: NAMES, captureDir: CAPTURE_DIR, log: report });
+    const { snapshot, meta } = await collect(user, { names: NAMES, log: report });
     store.addSnapshot(snapshot);
     store.saveSettings({ username: user });
     lastRun = { at: snapshot.capturedAt, ...meta };
@@ -93,20 +138,6 @@ ipcMain.handle("book:refresh", async (_event, username) => {
     return await refresh(username);
   } catch (err) {
     return state({ error: String(err?.message || err) });
-  }
-});
-ipcMain.handle("book:signin", async () => {
-  if (busy) return state({ error: "Busy" });
-  busy = true;
-  try {
-    const result = await signIn(win);
-    if (!result.ok) return state({ error: result.cancelled ? "sign-in cancelled" : "sign-in timed out" });
-    store.saveSettings({ username: result.name });
-    return state({ signedIn: true });
-  } catch (err) {
-    return state({ error: String(err?.message || err) });
-  } finally {
-    busy = false;
   }
 });
 ipcMain.handle("book:settings", (_event, patch) => {
@@ -136,6 +167,10 @@ function reminderTick() {
 
 app.whenReady().then(() => {
   createWindow();
+  startBridge({
+    onSnapshot: ingest,
+    onPing: () => ({ user: store.settings().username || null })
+  });
   setInterval(reminderTick, 60 * 1000);
   setTimeout(reminderTick, 5000);
 });
