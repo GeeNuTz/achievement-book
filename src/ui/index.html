@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Achievement Book</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <span class="mark">★</span>
+        <div>
+          <h1>Achievement Book</h1>
+          <p id="who">Reddit achievements, sorted by what is actually closest</p>
+        </div>
+      </div>
+      <div class="actions">
+        <span id="status" class="status"></span>
+        <button id="refresh" class="btn primary" title="Fetch the latest data">Refresh</button>
+        <button id="gear" class="btn ghost" title="Settings">Settings</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="setup" class="card setup hidden">
+        <h2>Which Reddit account?</h2>
+        <p class="muted">
+          Read through aeddit.com, which publishes your public achievements and streak. Nothing is
+          sent anywhere else.
+        </p>
+        <div class="row">
+          <input id="username" placeholder="username" autocomplete="off" spellcheck="false" />
+          <button id="save" class="btn primary">Load my book</button>
+        </div>
+        <p id="setup-error" class="err"></p>
+      </section>
+
+      <section id="summary" class="grid-3 hidden">
+        <article class="card stat">
+          <span class="label">Streak</span>
+          <strong id="streak">—</strong>
+          <span id="streak-note" class="muted small"></span>
+        </article>
+        <article class="card stat">
+          <span class="label">Achievements</span>
+          <strong id="done">—</strong>
+          <span id="done-note" class="muted small"></span>
+          <div class="bar"><i id="bar"></i></div>
+        </article>
+        <article class="card stat">
+          <span class="label">Next up</span>
+          <strong id="next-name" class="small-strong">—</strong>
+          <span id="next-note" class="muted small"></span>
+        </article>
+      </section>
+
+      <nav id="tabs" class="tabs hidden">
+        <button data-tab="todo" class="tab on">To do</button>
+        <button data-tab="earned" class="tab">Earned</button>
+        <button data-tab="cats" class="tab">Categories</button>
+      </nav>
+
+      <section id="panel-todo" class="panel"></section>
+      <section id="panel-earned" class="panel hidden"></section>
+      <section id="panel-cats" class="panel hidden"></section>
+    </main>
+
+    <dialog id="settings">
+      <form method="dialog">
+        <h2>Settings</h2>
+        <label>
+          Reddit username
+          <input id="set-username" autocomplete="off" spellcheck="false" />
+        </label>
+        <label>
+          Remind me at
+          <input id="set-hour" type="number" min="0" max="23" step="1" />
+          <span class="muted small">local hour — only if today's streak is not confirmed yet</span>
+        </label>
+        <div class="row end">
+          <button class="btn ghost" value="cancel">Cancel</button>
+          <button class="btn primary" id="set-save" value="save">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <footer>
+      <span id="source" class="muted small"></span>
+      <a id="open-aeddit" class="muted small link" href="#">Open on aeddit</a>
+    </footer>
+
+    <script src="app.js"></script>
+  </body>
+</html>

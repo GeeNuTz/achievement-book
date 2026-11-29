@@ -1,0 +1,66 @@
+{
+  "name": "achievement-book",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Desktop book for Reddit achievements: what is left, sorted by what is closest, plus streak tracking.",
+  "main": "electron/main.mjs",
+  "scripts": {
+    "app": "electron .",
+    "test": "node --test test/",
+    "dist": "electron-builder",
+    "dist:linux": "electron-builder --linux",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac"
+  },
+  "devDependencies": {
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0",
+    "linkedom": "^0.18.9"
+  },
+  "author": {
+    "name": "GeeNuTz"
+  },
+  "license": "MIT",
+  "build": {
+    "appId": "dev.geenutz.achievementbook",
+    "productName": "Achievement Book",
+    "asar": true,
+    "files": [
+      "electron/**",
+      "src/**",
+      "README.md",
+      "CHANGELOG.md",
+      "LICENSE"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Utility",
+      "icon": "build/icon.png",
+      "executableName": "achievement-book",
+      "artifactName": "achievement-book-${version}.${ext}",
+      "syncDesktopName": true
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "achievement-book-Setup-${version}.${ext}"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.utilities",
+      "artifactName": "achievement-book-${version}.${ext}"
+    }
+  },
+  "desktopName": "achievement-book.desktop"
+}
