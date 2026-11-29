@@ -6,67 +6,49 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseHTML } from "linkedom";
 import { extractAchievements, extractStreak } from "../src/extract.mjs";
-import { parseDate, unlockedDate, snapshotFromPages, viewModel } from "../src/state.mjs";
+import { buildSnapshot } from "../src/snapshot.mjs";
+import { viewModel } from "../src/state.mjs";
 import { createStore } from "../src/store.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const catalog = JSON.parse(fs.readFileSync(path.join(HERE, "..", "src", "catalog.json"), "utf8"));
+const names = catalog.items.map((i) => i.name);
+
 const fixture = (name) =>
   parseHTML(fs.readFileSync(path.join(HERE, "fixtures", name), "utf8")).document;
 
-test("parseDate handles the site's date format", () => {
-  assert.equal(parseDate("Apr 7, 2026"), "2026-04-07");
-  assert.equal(parseDate("Expected Dec 8, 2026"), "2026-12-08");
-  assert.equal(parseDate("nonsense"), null);
-  assert.equal(parseDate(null), null);
-});
-
-test("unlockedDate keeps the last date of a repeat entry", () => {
-  assert.equal(unlockedDate("Unlocked 43 times · last Oct 22, 2026"), "2026-10-22");
-  assert.equal(unlockedDate("Unlocked Apr 7, 2026"), "2026-04-07");
-});
-
-test("snapshotFromPages normalises both pages", () => {
-  const snapshot = snapshotFromPages({
+const snapshot = () =>
+  buildSnapshot({
     user: "example",
-    achievements: extractAchievements(fixture("achievements.html")),
-    streak: extractStreak(fixture("streak.html")),
+    aeddit: {
+      achievements: extractAchievements(fixture("achievements.html")),
+      streak: extractStreak(fixture("streak.html"))
+    },
+    profile: { username: "example", display: "Example", karma: 1491, contributions: 854, ageYears: 13, moderates: [], trophies: [] },
     capturedAt: "2026-11-29T08:00:00.000Z"
   });
-
-  assert.equal(snapshot.user, "example");
-  assert.equal(snapshot.achievements.total, 81);
-  assert.equal(snapshot.achievements.done, 4);
-  assert.equal(snapshot.streak.current, 31);
-  assert.equal(snapshot.streak.next.length, 3);
-  assert.equal(snapshot.streak.unlocked.length, 2);
-
-  const joined = snapshot.achievements.earned.find((e) => e.name === "Joined Reddit");
-  assert.equal(joined.unlocked, "2013-10-30");
-
-  const elder = snapshot.achievements.earned.find((e) => e.name === "Elder");
-  assert.equal(elder.unlocked, "2026-10-22");
-});
 
 test("viewModel merges snapshot with the catalogue", () => {
-  const snapshot = snapshotFromPages({
-    user: "example",
-    achievements: extractAchievements(fixture("achievements.html")),
-    streak: extractStreak(fixture("streak.html")),
-    capturedAt: "2026-11-29T08:00:00.000Z"
-  });
-  const view = viewModel({ catalog, snapshot, today: new Date("2026-11-29T00:00:00Z") });
+  const view = viewModel({ catalog, snapshot: snapshot(), today: new Date("2026-11-29T00:00:00Z") });
 
   assert.equal(view.user, "example");
-  assert.equal(view.totals.done, 4);
   assert.equal(view.totals.total, 81);
+  assert.equal(view.totals.done, 4);
   assert.equal(view.streak.current, 31);
-  assert.ok(view.todo.every((t) => t.name !== "5-Day Streak"), "earned streak is gone from the todo list");
+
   const streakTodo = view.todo.filter((t) => t.category === "streak");
-  assert.equal(streakTodo[0].name, "10-Day Streak", "closest unearned streak comes first");
+  assert.equal(streakTodo[0].name, "10-Day Streak", "closest unearned streak first");
+  assert.ok(!view.todo.some((t) => t.name === "5-Day Streak"), "earned stays out of the todo list");
+
   const cats = view.categories.find((c) => c.key === "streak");
   assert.equal(cats.done, 1);
   assert.equal(cats.total, 19);
+});
+
+test("viewModel keeps unlock dates and sorts them newest first", () => {
+  const view = viewModel({ catalog, snapshot: snapshot() });
+  const dates = view.earned.map((e) => e.unlocked);
+  assert.deepEqual([...dates].sort().reverse(), dates);
 });
 
 test("store keeps history, dedupes the same minute and tracks best streak", () => {

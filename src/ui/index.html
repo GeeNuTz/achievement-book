@@ -26,12 +26,13 @@
       <section id="setup" class="card setup hidden">
         <h2>Which Reddit account?</h2>
         <p class="muted">
-          Read through aeddit.com, which publishes your public achievements and streak. Nothing is
-          sent anywhere else.
+          No login needed. Karma, age and trophies are read from your public Reddit profile;
+          achievements and streak come from aeddit.com, which publishes the parts Reddit
+          hides behind a login wall.
         </p>
         <div class="row">
           <input id="username" placeholder="username" autocomplete="off" spellcheck="false" />
-          <button id="save" class="btn primary">Load my book</button>
+          <button id="save" class="btn primary">Build my book</button>
         </div>
         <p id="setup-error" class="err"></p>
       </section>
@@ -53,6 +54,14 @@
           <strong id="next-name" class="small-strong">—</strong>
           <span id="next-note" class="muted small"></span>
         </article>
+      </section>
+
+      <section id="profile" class="card profile hidden">
+        <div class="pf"><span class="label">Karma</span><b id="pf-karma">—</b></div>
+        <div class="pf"><span class="label">Contributions</span><b id="pf-contrib">—</b></div>
+        <div class="pf"><span class="label">Account age</span><b id="pf-age">—</b></div>
+        <div class="pf"><span class="label">Trophies</span><b id="pf-trophies">—</b></div>
+        <div class="pf wide"><span class="label">Moderates</span><b id="pf-mods">—</b></div>
       </section>
 
       <nav id="tabs" class="tabs hidden">

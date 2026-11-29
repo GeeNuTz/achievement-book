@@ -1,7 +1,7 @@
 # Achievement Book
 
-A desktop book for your Reddit achievements: what you already have, what is left, ordered by
-how close it actually is — plus your streak and the next milestone date.
+What is left on your Reddit achievement list, ordered by how close it actually is — plus your
+streak, your karma and the trophies you already carry. **No Reddit login.**
 
 ![Achievement Book](docs/screenshots/book.png)
 
@@ -10,44 +10,56 @@ how close it actually is — plus your streak and the next milestone date.
 - Shows all **81** Reddit achievements, split by the five real categories.
 - Marks what you have (with unlock dates) and what is missing.
 - Sorts what is left **closest first**, in seven time buckets, not alphabetically.
-- Tracks your **streak**: current days, the next milestone and its expected date.
+- Tracks your **streak**: current days and the next milestone.
+- Reads your **public profile** straight from Reddit: karma, contributions, account age,
+  moderated communities, trophy case.
 - Reminds you in the evening when today's streak is not confirmed yet.
-- Keeps working offline: the last snapshot stays on screen and is labelled with its age.
+- Keeps working offline: the last snapshot stays on screen with its age.
 
 ## Install
-
-Releases carry a build per platform:
 
 | Platform | Asset |
 | --- | --- |
 | Linux | `achievement-book-<version>.AppImage` |
-| Windows | `achievement-book Setup <version>.exe` |
+| Windows | `achievement-book-Setup-<version>.exe` |
 | macOS | `achievement-book-<version>.dmg` |
 
-On Linux make the file executable first — a downloaded AppImage is not:
+On Linux, make it executable first:
 
 ```sh
-chmod +x achievement-book-0.1.0.AppImage
-./achievement-book-0.1.0.AppImage
+chmod +x achievement-book-0.2.0.AppImage
+./achievement-book-0.2.0.AppImage
 ```
 
-First launch asks for your Reddit username. Nothing else is needed: no Reddit login, no API key.
+Type your username and press **Build my book**. There is no password field and no login window.
 
 ## Using it
 
 | Area | Action |
 | --- | --- |
-| Username prompt | Your Reddit name, without `u/` |
-| Refresh | Fetch the current numbers again |
-| Settings | Change the username, or the hour of the evening reminder |
+| Username | Reddit name, without `u/` |
+| Refresh | Read both sources again |
+| Settings | Username, evening reminder hour |
 | To do | Everything still missing, closest first, grouped by bucket |
 | Earned | Unlocked achievements, newest first |
 | Categories | Progress per category |
-| Open on aeddit | Opens the same profile in your browser |
+| Open on Reddit | Opens your real achievements page in your browser |
+
+## Why two sources
+
+Reddit's public JSON API refuses this app (`403 blocked by network security` for every
+`.json` endpoint, even from inside a real browser session). The HTML pages work, so:
+
+| Data | Where it comes from | Why |
+| --- | --- | --- |
+| Karma, contributions, account age, trophies, moderated subs | `reddit.com/user/<name>/` — the page as anyone sees it | public, rendered, no account needed |
+| Achievements and streak | `aeddit.com/user/<name>/achievements/` and `/streak/` | Reddit shows the achievements tab **only to a logged-in visitor** — for every profile, not just yours |
+
+The app renders those pages in a hidden window with a normal browser user agent and reads what a
+visitor would see. If you ever do sign in to Reddit in a browser, Reddit still will not hand the
+achievement list to a script, so aeddit remains the only account-free path for that slice.
 
 ## Behaviour
-
-Categories, as Reddit defines them:
 
 | Category | Count | What it covers |
 | --- | --- | --- |
@@ -71,47 +83,46 @@ Ordering buckets ("To do"):
 
 ## Meaning of numbers
 
-- **Streak** — consecutive days with at least one upvote, post, comment or share, as Reddit reports it.
-- **N / 81** — achievements unlocked over the full catalogue. Moderator-only achievements count.
+- **Streak** — consecutive days with at least one upvote, post, comment or share, as reported.
+- **N / 81** — achievements unlocked over the full catalogue. Moderator-only ones count.
 - **Percent** — unlocked ÷ 81, rounded.
-- **Best streak seen** — the highest streak this app has ever recorded for the account on this
-  machine. It is local history, not a Reddit figure, and starts empty on a new install.
+- **Best streak seen** — the highest streak this app has recorded on this machine. Local history,
+  not a Reddit figure; empty on a fresh install.
+- **Karma / Contributions / Account age** — read from the profile page as displayed to visitors.
+- **Trophies** — the trophy case list; the number is how many entries it shows.
 - **Next up** — the first row of the "To do" list.
-- **~date** — today + the days a streak milestone still needs. It is arithmetic, not a prediction.
+- **~date** — today + the days a streak milestone still needs. Arithmetic, not a prediction.
 
 ## Data & privacy
 
 | Request | When | Why |
 | --- | --- | --- |
-| `aeddit.com/user/<name>/achievements/` | on refresh | the achievement list and unlock dates |
-| `aeddit.com/user/<name>/streak/` | on refresh | the streak and next milestones |
+| `reddit.com/user/<name>/` | on refresh | karma, age, trophies, moderated subs |
+| `aeddit.com/user/<name>/achievements/` | on refresh | achievement list and unlock dates |
+| `aeddit.com/user/<name>/streak/` | on refresh | streak and next milestones |
 
-Both pages are rendered in a hidden window with a normal browser user agent, exactly as a browser
-would load them. Nothing else leaves the machine; the snapshot is stored under the app's user-data
-directory and never uploaded. Reddit's own API is not called — it blocks API traffic from many
-networks, including the one this was built on.
-
-aeddit.com is a third-party site. If it changes its markup, the reader stops finding data; that is
-a known and stated dependency, see [CREDITS.md](CREDITS.md).
+Nothing else leaves the machine. Snapshots live in the app's user-data directory and are never
+uploaded. No credentials are stored: there is nothing to store.
 
 ## Development
 
 ```sh
 npm install
-npm test          # node --test, 17 tests, no browser needed
+npm test          # node --test, 20 tests, no browser needed
 npm run app       # run from source
 npm run dist      # AppImage / NSIS / DMG via electron-builder
 ```
 
 | Suite | Covers |
 | --- | --- |
-| `test/extract.test.mjs` | DOM extraction from saved markup (linkedom) |
+| `test/extract.test.mjs` | aeddit page extraction, date helpers, snapshot merge |
+| `test/profile.test.mjs` | Reddit profile text parsing |
 | `test/rank.test.mjs` | catalogue integrity, bucket order, streak arithmetic |
-| `test/state.test.mjs` | page → snapshot → view model, store history |
+| `test/state.test.mjs` | view model, store history, best streak |
 
 ## Versioning
 
-`0.1.x` is the first line. `version.json`, `package.json` and the git tag move together.
+`0.2.x` is the no-login line. `version.json`, `package.json` and the git tag move together.
 
 ## Changelog
 

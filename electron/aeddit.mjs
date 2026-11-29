@@ -1,8 +1,9 @@
-// Rendering + extraction. Kept out of main.mjs so a probe script can exercise
-// exactly the same code path without starting the window.
+// Aeddit adapter: the achievements catalogue and streak figures live behind a
+// Reddit login wall, so they come from aeddit.com, which publishes them without
+// an account. One reader window renders both pages; a fresh window per page
+// trips their bot protection.
 import { BrowserWindow } from "electron";
 import { PAGE_SCRIPTS } from "../src/extract.mjs";
-import { snapshotFromPages } from "../src/state.mjs";
 
 const UA =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
@@ -44,7 +45,7 @@ async function readOnce(win, url, probe, script) {
   }
 }
 
-export async function scrape(username) {
+export async function readAeddit(username) {
   const user = String(username || "").trim().replace(/^u\//i, "");
   if (!user) throw new Error("Set your Reddit username first");
   const base = `https://www.aeddit.com/user/${encodeURIComponent(user)}`;
@@ -65,12 +66,7 @@ export async function scrape(username) {
       PAGE_SCRIPTS.streak
     );
 
-    return snapshotFromPages({
-      user,
-      achievements,
-      streak,
-      capturedAt: new Date().toISOString()
-    });
+    return { achievements, streak };
   } finally {
     reader.destroy();
   }

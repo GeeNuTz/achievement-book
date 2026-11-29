@@ -16,6 +16,10 @@ One line per fact the code or the README relies on. Type is one of:
 | 8 | Requirement text for thresholds not encoded in the name (Super Contributor, Content Connoisseur, mod toolkit) | community | same guide; wording paraphrased, not copied |
 | 9 | aeddit's user pages are client-rendered from an endpoint under `/api/`, which its `robots.txt` disallows | measured | `robots.txt` + `app.js`; hence the app renders the page instead of calling the API |
 | 10 | Electron renders these pages headlessly and the extractors return the same numbers as the site | measured | `work/probe.mjs` → 25 achievements, 31-day streak |
+| 11 | A real Chromium engine loads `reddit.com` HTML normally, while `fetch('/user/<name>/about.json')` inside that same page still returns 403 — the block is on the JSON surface, not the network | measured | `work/probe-json.mjs`, `work/probe-reddit.mjs` |
+| 12 | `/user/<name>/achievements/` redirects to `/login?dest=…` for anonymous visitors, for any profile | measured | `work/probe-profile.mjs` |
+| 13 | The anonymous profile page exposes karma, contributions, account age, moderated communities and the trophy case as text | measured | same probe: 1,491 karma · 854 contributions · 13 y · r/legendsunfiltered · 13-Year Club |
+| 14 | Combined run: Reddit profile + aeddit pages produce one snapshot | measured | `work/probe-collect.mjs` → karma 1,491, 25/81, 31-day streak |
 
 Anything not in this table (layout choices, bucket boundaries, reminder timing) is a product
 decision, documented in the README under "Meaning of numbers", not a claim about Reddit.

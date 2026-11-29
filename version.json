@@ -1,6 +1,6 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "date": "2026-11-29",
   "url": "",
-  "notes": "First release: 81-achievement catalogue, streak tracking, closest-first ordering, evening reminder."
+  "notes": "No login: Reddit public profile direct + aeddit for the login-walled achievements and streak."
 }

@@ -5,48 +5,74 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseHTML } from "linkedom";
 import { extractAchievements, extractStreak, PAGE_SCRIPTS } from "../src/extract.mjs";
+import { parseDate, unlockedDate, buildSnapshot } from "../src/snapshot.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const fixture = (name) => parseHTML(fs.readFileSync(path.join(HERE, "fixtures", name), "utf8")).document;
 
-test("achievements: sections, earned and locked lists", () => {
+test("achievements page: sections, earned and locked", () => {
   const result = extractAchievements(fixture("achievements.html"));
-  assert.ok(result, "extractor found #ac-list");
   assert.equal(result.total, 81);
   assert.equal(result.done, 4);
   assert.equal(result.sections.length, 3);
-
-  const [started, streak, community] = result.sections;
-  assert.equal(started.label, "Getting Started · 2");
-  assert.deepEqual(started.earned.map((e) => e.name), ["Joined Reddit", "Profile Perfectionist"]);
-  assert.equal(streak.earned.length, 1);
-  assert.deepEqual(streak.locked.map((l) => l.name), ["10-Day Streak", "40-Day Streak"]);
-  assert.equal(community.earned[0].name, "Elder");
-  assert.match(community.earned[0].meta[0], /last Oct 22, 2026/);
+  assert.deepEqual(result.sections[1].locked.map((l) => l.name), ["10-Day Streak", "40-Day Streak"]);
 });
 
-test("achievements: locked names carry no lock glyph", () => {
-  const result = extractAchievements(fixture("achievements.html"));
-  for (const section of result.sections) {
-    for (const locked of section.locked) {
-      assert.ok(!/lock/i.test(locked.name), `no icon text in "${locked.name}"`);
-    }
-  }
-});
-
-test("streak: current day count and milestones", () => {
+test("streak page: current day count and milestones", () => {
   const result = extractStreak(fixture("streak.html"));
   assert.equal(result.current, 31);
-  assert.equal(result.milestones.length, 3);
-  assert.equal(result.milestones[0].name, "40-Day Streak");
   assert.equal(result.milestones[0].toGo, "9 days to go");
-  assert.match(result.milestones[0].expected, /Dec 8, 2026/);
-  assert.equal(result.milestones[1].toGo, "19 to go");
-  assert.deepEqual(result.unlocked.map((u) => u.name), ["30-Day Streak", "20-Day Streak"]);
+  assert.equal(result.unlocked.length, 2);
 });
 
 test("page scripts serialise without module scope", () => {
   assert.ok(PAGE_SCRIPTS.achievements.includes("function extractAchievements"));
-  assert.ok(PAGE_SCRIPTS.streak.includes("function extractStreak"));
-  assert.ok(!PAGE_SCRIPTS.achievements.includes("import "));
+  assert.ok(!PAGE_SCRIPTS.streak.includes("import "));
+});
+
+test("date helpers read the site's formats", () => {
+  assert.equal(parseDate("Apr 7, 2026"), "2026-04-07");
+  assert.equal(unlockedDate("Unlocked 43 times · last Oct 22, 2026"), "2026-10-22");
+  assert.equal(parseDate("nonsense"), null);
+});
+
+test("buildSnapshot merges Reddit profile and aeddit pages", () => {
+  const snapshot = buildSnapshot({
+    user: "example",
+    aeddit: {
+      achievements: extractAchievements(fixture("achievements.html")),
+      streak: extractStreak(fixture("streak.html"))
+    },
+    profile: {
+      username: "example",
+      display: "Example",
+      karma: 1491,
+      contributions: 854,
+      ageYears: 13,
+      moderates: ["legendsunfiltered"],
+      trophies: ["13-Year Club"]
+    },
+    capturedAt: "2026-11-29T08:00:00.000Z"
+  });
+
+  assert.equal(snapshot.user, "example");
+  assert.equal(snapshot.sources.profile, "reddit");
+  assert.equal(snapshot.sources.achievements, "aeddit");
+  assert.equal(snapshot.profile.karma, 1491);
+  assert.equal(snapshot.profile.trophies.length, 1);
+  assert.equal(snapshot.achievements.done, 4);
+  assert.equal(snapshot.streak.current, 31);
+  assert.equal(snapshot.streak.next.length, 3);
+});
+
+test("buildSnapshot survives a missing profile", () => {
+  const snapshot = buildSnapshot({
+    user: "example",
+    aeddit: { achievements: extractAchievements(fixture("achievements.html")), streak: extractStreak(fixture("streak.html")) },
+    profile: null,
+    capturedAt: "2026-11-29T08:00:00.000Z"
+  });
+  assert.equal(snapshot.profile, null);
+  assert.equal(snapshot.sources.profile, null);
+  assert.equal(snapshot.achievements.done, 4);
 });

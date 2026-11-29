@@ -209,3 +209,10 @@ footer {
 @media (max-width: 900px) {
   .grid-3 { grid-template-columns: 1fr; }
 }
+
+.profile { display: flex; flex-wrap: wrap; gap: 18px 28px; align-items: baseline; }
+.pf { display: flex; flex-direction: column; gap: 2px; min-width: 96px; }
+.pf.wide { flex: 1; min-width: 220px; }
+.pf .label { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 1.1px; }
+.pf b { font-size: 16px; font-weight: 600; }
+.trophy { display: inline-block; margin-right: 6px; color: var(--muted); font-size: 12px; }

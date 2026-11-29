@@ -2,6 +2,13 @@
 
 This app reads public profile pages and uses facts published by other people.
 
+## Reddit profile pages
+
+Karma, contributions, account age, moderated communities and trophies are read from the public
+profile page Reddit renders for every visitor ([reddit.com](https://www.reddit.com/)). The
+achievement catalogue itself is Reddit's feature, described in
+[Reddit Help](https://support.reddithelp.com/hc/en-us/articles/25564722077588).
+
 ## aeddit.com
 
 The achievement list, unlock dates and streak figures shown in the app come from

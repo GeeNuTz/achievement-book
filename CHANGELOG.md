@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.0 — 2026-11-29
+
+Changed
+
+- No Reddit login. The account is read anonymously: public profile page for karma, contributions,
+  account age, moderated communities and trophies; aeddit.com for achievements and streak, which
+  Reddit only shows to a logged-in visitor.
+- The window shows the profile strip (karma / contributions / age / trophies / moderates) above the
+  categories, with a live progress line while a refresh runs.
+
+Fixed
+
+- Removed the sign-in window from 0.1.0; it was a dead end because Reddit does not expose the
+  achievement list to scripts even with a session.
+
 ## 0.1.0 — 2026-11-29
 
 Added

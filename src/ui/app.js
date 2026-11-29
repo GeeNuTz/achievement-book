@@ -19,38 +19,59 @@
   }
 
   function render() {
-    const { view, settings, bestStreak, error } = state.data || {};
+    const d = state.data || {};
+    const view = d.view;
     const hasData = view && view.user;
 
     show("#setup", !hasData);
     show("#summary", !!hasData);
     show("#tabs", !!hasData);
+    if (d.error) setStatus(d.error, "err");
+
     if (!hasData) {
-      $("#username").value = settings?.username || "";
-      $("#setup-error").textContent = error || "";
+      $("#username").value = d.settings?.username || "";
+      $("#setup-error").textContent = d.error || d.signInError || "";
+      $("#who").textContent = "Sign in once — then the book fills itself";
       return;
     }
 
     $("#who").textContent = `u/${view.user}`;
-    $("#streak").textContent = view.streak.current ? plural(view.streak.current, "day") : "none";
+    $("#streak").textContent = view.streak.current ? plural(view.streak.current, "day") : "—";
     const next = view.streak.next?.[0];
     $("#streak-note").textContent = next
       ? `${next.name} — ${String(next.toGo || "").toLowerCase()}${next.expected ? ` · ${next.expected.replace(/^expected /i, "~")}` : ""}`
-      : "no milestone pending";
+      : "next milestone unknown";
     $("#done").textContent = `${view.totals.done} / ${view.totals.total}`;
-    $("#done-note").textContent = `${view.totals.percent}% collected · ${bestStreak || view.streak.current} best streak seen`;
+    $("#done-note").textContent = `${view.totals.percent}% collected · ${d.bestStreak || view.streak.current} best streak seen`;
     $("#bar").style.width = `${view.totals.percent}%`;
 
     const first = view.todo[0];
     $("#next-name").textContent = first ? first.name : "all done";
     $("#next-note").textContent = first ? `${first.remainingLabel}${first.due ? ` · ~${first.due}` : ""}` : "";
 
+    const pf = d.view?.profile || null;
+    if (pf) {
+      show("#profile", true);
+      $("#pf-karma").textContent = pf.karma == null ? "—" : pf.karma.toLocaleString("en-US");
+      $("#pf-contrib").textContent = pf.contributions == null ? "—" : pf.contributions.toLocaleString("en-US");
+      $("#pf-age").textContent = pf.ageYears == null ? "—" : `${pf.ageYears} y`;
+      $("#pf-trophies").textContent = (pf.trophies || []).length ? `${(pf.trophies || []).length}` : "0";
+      $("#pf-mods").textContent = (pf.moderates || []).length ? pf.moderates.map((m) => `r/${m}`).join(", ") : "none";
+      $("#pf-trophies").title = (pf.trophies || []).join(", ");
+    } else {
+      show("#profile", false);
+    }
+
+    const run = d.lastRun;
     $("#source").textContent = view.capturedAt
-      ? `updated ${new Date(view.capturedAt).toLocaleString()} · ${view.totals.done} of ${view.totals.total}`
+      ? `updated ${new Date(view.capturedAt).toLocaleString()} · ${view.totals.done} of ${view.totals.total}` +
+        (run && run.profile ? " · profile: reddit" : "") +
+        (run && run.aeddit ? " · achievements: aeddit" : "")
       : "";
+    $("#open-aeddit").textContent = "Open on Reddit";
     $("#open-aeddit").onclick = (e) => {
       e.preventDefault();
-      window.book.open(`https://www.aeddit.com/user/${encodeURIComponent(view.user)}/achievements/`);
+      window.book.open(`https://www.reddit.com/user/${encodeURIComponent(view.user)}/achievements/`);
     };
 
     renderTodo(view);
@@ -75,11 +96,8 @@
     }
 
     const parts = [];
-    let n = 0;
     for (const [label, rows] of groups) {
-      const open = n < 3 ? "" : "";
-      parts.push(`<h2 class="group">${esc(label)} <span class="count">${rows.length}</span></h2>`);
-      parts.push(`<div class="list${open}">`);
+      parts.push(`<h2 class="group">${esc(label)} <span class="count">${rows.length}</span></h2><div class="list">`);
       for (const row of rows) {
         const pct =
           row.progress && row.progress.goal
@@ -99,7 +117,6 @@
           </article>`);
       }
       parts.push(`</div>`);
-      n++;
     }
     $("#panel-todo").innerHTML = parts.join("");
   }
@@ -134,7 +151,7 @@
         return `
         <article class="item cat">
           <div class="grow">
-            <div class="titleline"><b>${esc(c.label)}</b><span class="muted small">${c.done} / ${c.total}${c.hidden ? " — not shown for non-moderators" : ""}</span></div>
+            <div class="titleline"><b>${esc(c.label)}</b><span class="muted small">${c.done} / ${c.total}${c.hidden ? " — seen only by moderators" : ""}</span></div>
             <div class="bar"><i style="width:${pct}%"></i></div>
           </div>
           <div class="right"><span class="pill">${pct}%</span></div>
@@ -148,21 +165,15 @@
     render();
   }
 
-  async function refresh() {
+  async function guarded(label, fn) {
     if (state.busy) return;
-    const username = ($("#username").value || state.data?.settings?.username || "").trim();
-    if (!username) {
-      $("#setup-error").textContent = "Enter your Reddit username first.";
-      return;
-    }
     state.busy = true;
-    setStatus("fetching…", "busy");
+    setStatus(label, "busy");
     $("#refresh").disabled = true;
     try {
-      state.data = await window.book.refresh(username);
+      state.data = await fn();
       if (state.data?.error) setStatus(state.data.error, "err");
       else setStatus(`updated ${new Date().toLocaleTimeString()}`, "ok");
-      if (state.data?.settings?.username) await window.book.settings({ username });
       render();
     } catch (err) {
       setStatus(String(err.message || err), "err");
@@ -172,12 +183,18 @@
     }
   }
 
+  function refresh() {
+    const username = ($("#username").value || state.data?.settings?.username || "").trim();
+    return guarded("fetching…", () => window.book.refresh(username));
+  }
+
   document.addEventListener("DOMContentLoaded", async () => {
     $("#refresh").onclick = refresh;
     $("#save").onclick = refresh;
     $("#username").addEventListener("keydown", (e) => {
       if (e.key === "Enter") refresh();
     });
+
     for (const tab of document.querySelectorAll(".tab")) {
       tab.onclick = () => {
         state.tab = tab.dataset.tab;
@@ -198,10 +215,11 @@
       state.data = await window.book.settings({ username, reminderHour });
       $("#settings").close();
       render();
-      if (username && !state.data.view?.user) refresh();
     };
 
+    window.book.onProgress((text) => setStatus(text, "busy"));
     await load();
-    if (state.data?.settings?.username && !state.data.view?.user) refresh();
+    // A username with no snapshot yet means first run: fetch once, automatically.
+    if (state.data?.settings?.username && !state.data?.view?.user) refresh();
   });
 })();
