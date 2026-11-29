@@ -75,10 +75,19 @@ through the bridge, it reads Reddit inside your own browser and Aeddit is not us
 The app cannot read Brave's cookies — different browser, encrypted profile — so the reading happens
 **inside Brave**, by a tiny extension, and only the result is handed over.
 
+Brave installed as a **flatpak cannot read your home folder**, so it cannot load the extension
+straight from this repository. Copy it somewhere Brave can see first:
+
+```sh
+./tools/sync-extension.sh          # -> ~/Downloads/achievement-book-extension
+```
+
 1. Open `brave://extensions`, turn on **Developer mode**.
-2. **Load unpacked** → pick the `extension/` folder from this repository.
-3. Click the extension icon, type your username, **Save**.
+2. **Load unpacked** → `~/Downloads/achievement-book-extension`.
+3. Click the extension icon (it may hide behind the puzzle piece — pin it), type your username, **Save**.
 4. Press **Sync now**. The app updates immediately.
+
+After changing the extension, re-run `tools/sync-extension.sh` and hit ⟳ on its card.
 
 The extension opens the achievements page in a background tab, waits for it to render, sends the
 text to `http://127.0.0.1:8788/ingest`, and closes the tab. It never reads passwords, never reads
